@@ -922,6 +922,8 @@ Son usuarios de demostración de la empresa «Comercial Demo S.A.».
 
 ### 7.2 Archivos de prueba
 
+Los archivos de prueba están en la carpeta [`docs/archivos_ejemplo/`](docs/archivos_ejemplo/) del repositorio; descárgalos a tu equipo para cargarlos en la aplicación.
+
 | Archivo (en `docs/archivos_ejemplo/`) | Uso |
 |---|---|
 | `Intranet_ejemplo.xlsx` (hoja `Detalle`, 14.484 filas) | Ventas con tarjeta del POS |
