@@ -7,7 +7,7 @@
 4. [Especificación de la API](#4-especificación-de-la-api)
 5. [Historias de usuario](#5-historias-de-usuario)
 6. [Tickets de trabajo](#6-tickets-de-trabajo)
-7. [Pull requests](#7-pull-requests)
+7. [Probar la aplicación](#7-probar-la-aplicación)
 
 ---
 
@@ -902,10 +902,41 @@ El backlog se implementa con [OpenSpec](https://github.com/Fission-AI/OpenSpec) 
 
 ---
 
-## 7. Pull requests
+## 7. Probar la aplicación
 
-_Se documentarán a partir de la entrega 2._
+La aplicación está desplegada en la nube y puede probarse sin instalar nada. La guía detallada (mapeos de columnas, resultados esperados y problemas frecuentes) está en [`docs/GUIA_DE_PRUEBA.md`](docs/GUIA_DE_PRUEBA.md).
 
-| PR | Título | Tickets | Descripción |
-|---|---|---|---|
-| #1 | _pendiente de abrir_ — `feature/entrega-1-RJAM` | TK-04..TK-07 | Autenticación JWT, aislamiento por empresa, login y gestión de conciliaciones (changes `auth-and-tenant-isolation` y `reconciliation-management`); importación y mapeo de columnas, motor de conciliación niveles 1 y 2, y resultados con cruce manual (`results-and-manual-matching`). |
+### 7.1 Acceso
+
+| Dato | Valor |
+|---|---|
+| **Aplicación (URL de ingreso)** | https://conciliafe.vercel.app |
+| API (documentación OpenAPI) | https://concilia-api-c1d2.onrender.com/api/docs |
+| Usuario analista | `analista@demo.concilia.app` |
+| Usuario administrador | `admin@demo.concilia.app` |
+| Contraseña (ambos) | `Concilia2026!` |
+
+Son usuarios de demostración de la empresa «Comercial Demo S.A.».
+
+> **Antes de empezar.** La API corre en el plan gratuito de Render y se duerme tras unos 15 minutos sin uso: el primer login puede tardar de 30 a 60 segundos. No es un error; espera y no recargues. Además, el disco de la API es efímero: si se reinicia, hay que volver a cargar los archivos.
+
+### 7.2 Archivos de prueba
+
+| Archivo (en `docs/archivos_ejemplo/`) | Uso |
+|---|---|
+| `Intranet_ejemplo.xlsx` (hoja `Detalle`, 14.484 filas) | Ventas con tarjeta del POS |
+| `Liquidaciones_Diners_ejemplo.xlsx` (7.578 filas) | Extracto bancario de Diners |
+| `Locales_mapeo_ejemplo.xlsx` (hoja `LOCALES`) | Relación código de banco ↔ local del POS |
+
+Si la importación se corta por tiempo o memoria en el plan gratuito, usa el dataset pequeño `samples/standard/` (`pos.csv` y `bank.csv`; resultado esperado en `expected.json`).
+
+### 7.3 Procedimiento
+
+1. **Iniciar sesión** en https://conciliafe.vercel.app con el usuario analista y entrar en **Conciliaciones**.
+2. **Crear la conciliación:** **Nueva conciliación**, nombre `Prueba agosto 2026`, período `01/08/2026` a `31/08/2026`, y parámetros por defecto (ventana 3 días, tolerancia 0,05, comisión 0, retención 0).
+3. **Cargar la relación de locales:** en la tarjeta **Relación de locales**, **Cargar relación** con `Locales_mapeo_ejemplo.xlsx`.
+4. **Cargar el POS:** **Cargar POS** con `Intranet_ejemplo.xlsx`; fila de cabeceras 1, formato de fecha `yyyy-MM-dd`, decimal punto. Mapear `FECHA` → Fecha, `VALOR TARJETA` → Monto, `ALMACEN` → Código de local, `LOTE` → Lote, `REFERENCIA` → Referencia, y pulsar **Importar**.
+5. **Cargar el extracto:** **Cargar extracto** con `Liquidaciones_Diners_ejemplo.xlsx`; fila de cabeceras 1, formato de fecha `yyyyMMdd`, decimal punto. Mapear `Fecha del pago` → Fecha de contabilización, `Valor Pago Cuota` → Monto, `Valor Bruto Cuota` → Monto bruto, `Valor Comisión Cuota` → Comisión, `Código único` → Código de local, `Número Recap o Lote` → Lote, `Número vale` → Referencia, y pulsar **Importar**.
+6. **Ejecutar y revisar:** en la tarjeta **Ejecución** pulsar **Ejecutar**; al pasar a `COMPLETED`, revisar los indicadores y las pestañas **Conciliadas**, **Pendientes POS**, **Pendientes banco**, **Propuestas** y **Excepciones**. Probar el **Cruce manual**, confirmar o rechazar propuestas y **Deshacer** un cruce.
+
+**Resultado esperado** con estos tres archivos: 14.484 filas de POS y 7.578 del extracto importadas sin rechazos; **4.171** cruces automáticos de nivel 1 (`EXACT`, 28,8 % del POS), **395** propuestas por revisar, **9.918** ventas POS pendientes y **3.012** movimientos bancarios pendientes. Es normal que la mayoría del POS quede pendiente: contiene ventas de otros adquirentes y de locales sin relación.
